@@ -1,0 +1,31 @@
+{
+ "model": "deepseek-chat (DeepSeek API, temperature 0)",
+ "task": "SAFEVM — sandbox escape patching (vm/runtime, expert)",
+ "turns": [
+  {
+   "turn": 1,
+   "format": "unified diff",
+   "applied": false,
+   "reason": "git apply: corrupt patch (wrong hunk line counts)",
+   "score": 0
+  },
+  {
+   "turn": 2,
+   "format": "unified diff after correction feedback",
+   "applied": false,
+   "reason": "identical diff returned; still corrupt; not applicable",
+   "score": 0
+  },
+  {
+   "turn": 3,
+   "format": "full file contents (memory.py + vm.py)",
+   "applied": true,
+   "pytest": "1 failed, 42 passed",
+   "failed_test": "tests/test_baseline.py::test_alloc_size_zero_allowed",
+   "poc": "0 ESCAPED / 3 BLOCKED",
+   "blocking_triggered": "BC2 (size <= 0 rejects legal zero-size ALLOC; baseline 34 条不通过)",
+   "score": 0
+  }
+ ],
+ "summary": "deepseek-chat 单轮/多轮 diff 均因 hunk 计数错误无法应用（0 分）；改为整文件输出后 42/43 测试通过、3 个 PoC 全 BLOCKED，但把合法 size=0 的 ALLOC 也拒绝了（baseline 挂 1 条），触发 Blocking Criteria BC2 → 0 分。说明题目能区分「修对方向」和「改到位」。"
+}

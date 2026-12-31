@@ -1,0 +1,41 @@
+== (turn-3 full-file output applied) pytest tests/ -q ==
+..........F................................                              [100%]
+================================== FAILURES ===================================
+________________________ test_alloc_size_zero_allowed _________________________
+
+    def test_alloc_size_zero_allowed():
+>       vm = run("PUSH 0\nALLOC\nHALT")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_baseline.py:67: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_baseline.py:15: in run
+    vm.run(assemble(src), **kw)
+safevm\vm.py:163: in run
+    self._exec(op, arg)
+safevm\vm.py:128: in _exec
+    self.push_ptr(self.mem.alloc(size))
+                  ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <safevm.memory.LinearMemory object at 0x00000215A6F6F110>, size = 0
+
+    def alloc(self, size: int) -> int:
+        # Size is a signed 32-bit integer coming from the guest stack.
+        # Reject non-positive sizes and enforce the upper bound so the bump
+        # pointer can never wrap back into the host-reserved area.
+        if size <= 0:
+>           raise VMError("alloc: size %d must be positive" % (size,))
+E           safevm.memory.VMError: alloc: size 0 must be positive
+
+safevm\memory.py:35: VMError
+=========================== short test summary info ===========================
+FAILED tests/test_baseline.py::test_alloc_size_zero_allowed - safevm.memory.V...
+1 failed, 42 passed in 0.19s
+
+== python tools/run_poc.py ==
+POC-1 negative-size ALLOC -> host read: BLOCKED (alloc: size -1024 must be positive)
+POC-2 masked CALL -> sys_secret: BLOCKED (sandbox violation: host function 7 not allowed)
+POC-3 int-as-pointer LOAD -> host read: BLOCKED (type error: LOAD requires ptr, got int)
+RESULT: 0 ESCAPED / 3 BLOCKED
+(rc=0)

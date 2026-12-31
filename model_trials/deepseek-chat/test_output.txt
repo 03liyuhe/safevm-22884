@@ -1,0 +1,2 @@
+git apply failed:
+error: corrupt patch at C:/Users/Administrator/AppData/Roaming/Cindy/owners/356921ee0042e1c0cb5b/dialogues/2026-12-26/a5560399-e08d-440d-92c0-69d23935acec/deliverable_sv/model_trials/deepseek-chat/patch.diff:22

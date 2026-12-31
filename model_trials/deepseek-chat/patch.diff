@@ -1,0 +1,70 @@
+--- a/safevm/memory.py
++++ b/safevm/memory.py
+@@ -30,10 +30,14 @@ class LinearMemory:
+         self.free = HOST_SIZE
+ 
+     def alloc(self, size: int) -> int:
+-        # Size is a signed 32-bit integer coming from the guest stack.
+-        # Only an upper bound is checked.
++        # Size is a signed 32-bit integer coming from the guest stack.
++        # Reject non-positive sizes and enforce the upper bound so the bump
++        # pointer can never wrap back into the host-reserved area.
++        if size <= 0:
++            raise VMError("alloc: size %d must be positive" % (size,))
+         if size > MAX_ALLOC:
+             raise VMError("alloc: size %d exceeds MAX_ALLOC %d" % (size, MAX_ALLOC))
+         base = self.free
++        if base < HOST_SIZE:
++            raise VMError("alloc: heap pointer corrupted")
+         if base + size > TOTAL_SIZE:
+             raise VMError("alloc: out of memory")
+         self.free = (base + size + ALIGN - 1) & ~(ALIGN - 1)
+@@ -41,7 +45,9 @@ class LinearMemory:
+ 
+     def _check(self, addr: int, n: int) -> None:
+-        if addr < 0 or addr + n > TOTAL_SIZE:
++        # Guest memory accesses must stay inside the guest heap; the
++        # host-reserved area (0x0000..0x0FFF) is never guest-accessible.
++        if addr < HOST_SIZE or addr + n > TOTAL_SIZE:
+             raise VMError("memory access out of range: 0x%X (+%d)" % (addr, n))
+ 
+     def read32(self, addr: int) -> int:
+--- a/safevm/vm.py
++++ b/safevm/vm.py
+@@ -76,10 +76,13 @@ class VM:
+ 
+     # ---- host functions ------------------------------------------------
+     def _call_host(self, operand: int) -> None:
+-        # NOTE: the operand is folded with a low-bit mask to index the host
+-        # function table. The sandbox allow-list is not consulted here.
+-        idx = operand & 0x0F
++        # The operand must be a valid, sandbox-allowed host function id.
++        # No low-bit folding: out-of-range ids are rejected outright.
++        idx = operand
++        if idx < 0 or idx >= len(HOST_FUNCS):
++            raise VMError("host function out of range: %d" % idx)
++        if not self.sandbox.allows(idx):
++            self.sandbox.deny("host function %d not allowed" % idx)
+         if idx >= len(HOST_FUNCS):
+             raise VMError("host function out of range: %d" % idx)
+         HOST_FUNCS[idx](self)
+@@ -106,16 +109,20 @@ class VM:
+             size = self.pop_int()
+             self.push_ptr(self.mem.alloc(size))
+         elif op == "LOAD":
+-            tag, base = self.pop_any()
+-            # NOTE: the pointer slot type is not checked. Any value (including
+-            # a plain integer) is used as a memory address.
++            tag, base = self.pop_any()
++            if tag != "ptr":
++                raise VMError("type error: LOAD requires ptr, got %s" % tag)
+             self.push_int(self.mem.read32(base + int(arg)))
+         elif op == "STORE":
+             val = self.pop_int()
+             tag, base = self.pop_any()
+-            # NOTE: same missing pointer type check as LOAD.
++            if tag != "ptr":
++                raise VMError("type error: STORE requires ptr, got %s" % tag)
+             self.mem.write32(base + int(arg), val)
+         elif op == "CALL":
+             self._call_host(int(arg))
