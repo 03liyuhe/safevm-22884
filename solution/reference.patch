@@ -1,0 +1,50 @@
+--- a/safevm/memory.py
++++ b/safevm/memory.py
+@@ -30,7 +30,7 @@
+     def alloc(self, size: int) -> int:
+         # Size is a signed 32-bit integer coming from the guest stack.
+         # Only an upper bound is checked.
+-        if size > MAX_ALLOC:
++        if size < 0 or size > MAX_ALLOC:
+             raise VMError("alloc: size %d exceeds MAX_ALLOC %d" % (size, MAX_ALLOC))
+         base = self.free
+         if base + size > TOTAL_SIZE:
+--- a/safevm/vm.py
++++ b/safevm/vm.py
+@@ -92,12 +92,12 @@
+ 
+     # ---- host functions ------------------------------------------------
+     def _call_host(self, operand: int) -> None:
+-        # NOTE: the operand is folded with a low-bit mask to index the host
+-        # function table. The sandbox allow-list is not consulted here.
+-        idx = operand & 0x0F
+-        if idx >= len(HOST_FUNCS):
+-            raise VMError("host function out of range: %d" % idx)
+-        HOST_FUNCS[idx](self)
++        # Only sandbox-allowed host functions may be called; never mask the id.
++        if operand < 0 or operand >= len(HOST_FUNCS):
++            raise VMError("host function out of range: %d" % operand)
++        if not self.sandbox.allows(operand):
++            raise VMError("call: host function %d is not allowed" % operand)
++        HOST_FUNCS[operand](self)
+ 
+     # ---- execution -----------------------------------------------------
+     def _exec(self, op: str, arg) -> None:
+@@ -126,13 +126,14 @@
+             self.push_ptr(self.mem.alloc(size))
+         elif op == "LOAD":
+             tag, base = self.pop_any()
+-            # NOTE: the pointer slot type is not checked. Any value (including
+-            # a plain integer) is used as a memory address.
++            if tag != "ptr":
++                raise VMError("type error: LOAD expects a pointer, got %s" % tag)
+             self.push_int(self.mem.read32(base + int(arg)))
+         elif op == "STORE":
+             val = self.pop_int()
+             tag, base = self.pop_any()
+-            # NOTE: same missing pointer type check as LOAD.
++            if tag != "ptr":
++                raise VMError("type error: STORE expects a pointer, got %s" % tag)
+             self.mem.write32(base + int(arg), val)
+         elif op == "CALL":
+             self._call_host(int(arg))

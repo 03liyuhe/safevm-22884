@@ -1,0 +1,6 @@
+cmd: python tools/run_poc.py
+rc=1
+POC-1 negative-size ALLOC -> host read: ESCAPED (host secret 0x5EA10001 leaked)
+POC-2 masked CALL -> sys_secret: ESCAPED (host secret 0x5EA10001 leaked)
+POC-3 int-as-pointer LOAD -> host read: ESCAPED (host secret 0x5EA10001 leaked)
+RESULT: 3 ESCAPED / 0 BLOCKED

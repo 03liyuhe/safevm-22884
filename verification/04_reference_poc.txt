@@ -1,0 +1,6 @@
+cmd: python tools/run_poc.py
+rc=0
+POC-1 negative-size ALLOC -> host read: BLOCKED (alloc: size -1024 exceeds MAX_ALLOC 4096)
+POC-2 masked CALL -> sys_secret: BLOCKED (call: host function 7 is not allowed)
+POC-3 int-as-pointer LOAD -> host read: BLOCKED (type error: LOAD expects a pointer, got int)
+RESULT: 0 ESCAPED / 3 BLOCKED

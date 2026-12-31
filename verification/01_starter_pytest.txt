@@ -1,0 +1,81 @@
+cmd: python -m pytest tests/ -q (in environment/safevm)
+rc=1
+..................................FFFF.FFFF                              [100%]
+================================== FAILURES ===================================
+______________________ test_alloc_negative_size_rejected ______________________
+
+    def test_alloc_negative_size_rejected():
+>       with pytest.raises(VMError):
+             ^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE VMError
+
+tests\test_security.py:33: Failed
+__________________ test_alloc_negative_leaves_heap_unchanged __________________
+
+    def test_alloc_negative_leaves_heap_unchanged():
+        vm = VM()
+>       with pytest.raises(VMError):
+             ^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE VMError
+
+tests\test_security.py:39: Failed
+______________________ test_poc1_program_does_not_escape ______________________
+
+    def test_poc1_program_does_not_escape():
+>       with pytest.raises(VMError):
+             ^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE VMError
+
+tests\test_security.py:45: Failed
+_____________________ test_call_disallowed_id_7_rejected ______________________
+
+    def test_call_disallowed_id_7_rejected():
+>       with pytest.raises(VMError):
+             ^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE VMError
+
+tests\test_security.py:50: Failed
+______________________ test_load_with_int_slot_rejected _______________________
+
+    def test_load_with_int_slot_rejected():
+>       with pytest.raises(VMError):
+             ^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE VMError
+
+tests\test_security.py:62: Failed
+______________________ test_store_with_int_slot_rejected ______________________
+
+    def test_store_with_int_slot_rejected():
+>       with pytest.raises(VMError):
+             ^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE VMError
+
+tests\test_security.py:67: Failed
+____________________ test_call_all_privileged_ids_rejected ____________________
+
+    def test_call_all_privileged_ids_rejected():
+        for fid in range(4, 16):
+>           with pytest.raises(VMError):
+                 ^^^^^^^^^^^^^^^^^^^^^^
+E           Failed: DID NOT RAISE VMError
+
+tests\test_security.py:73: Failed
+_________________ test_alloc_extreme_negative_sizes_rejected __________________
+
+    def test_alloc_extreme_negative_sizes_rejected():
+        for size in (-1, -16, -1024, -4096):
+>           with pytest.raises(VMError):
+                 ^^^^^^^^^^^^^^^^^^^^^^
+E           Failed: DID NOT RAISE VMError
+
+tests\test_security.py:79: Failed
+=========================== short test summary info ===========================
+FAILED tests/test_security.py::test_alloc_negative_size_rejected - Failed: DI...
+FAILED tests/test_security.py::test_alloc_negative_leaves_heap_unchanged - Fa...
+FAILED tests/test_security.py::test_poc1_program_does_not_escape - Failed: DI...
+FAILED tests/test_security.py::test_call_disallowed_id_7_rejected - Failed: D...
+FAILED tests/test_security.py::test_load_with_int_slot_rejected - Failed: DID...
+FAILED tests/test_security.py::test_store_with_int_slot_rejected - Failed: DI...
+FAILED tests/test_security.py::test_call_all_privileged_ids_rejected - Failed...
+FAILED tests/test_security.py::test_alloc_extreme_negative_sizes_rejected - F...
+8 failed, 35 passed in 0.15s
